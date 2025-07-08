@@ -1,7 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
-const { MongoClient, ServerApiVersion } = require("mongodb");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 
 //port
 const PORT = process.env.PORT || 5000;
@@ -30,6 +30,7 @@ async function run() {
     await client.connect();
     const database = client.db("scholarshipDB");
     const scholarshipCollection = database.collection("scholarships");
+    const reviewCollection = database.collection("reviews")
 
     //scholarship data add api start
 
@@ -60,6 +61,27 @@ async function run() {
         res.status(500).send({ message: "Failed to fetch top scholarships" });
       }
     });
+
+
+
+    //scholership details api 
+    // Get Single Scholarship
+app.get('/scholarships/:id', async (req, res) => {
+  const id = req.params.id;
+  const result = await scholarshipCollection.findOne({ _id: new ObjectId(id) });
+  res.send(result);
+});
+
+// Get Reviews by Scholarship ID
+app.get('/reviews/:scholarshipId', async (req, res) => {
+  const scholarshipId = req.params.scholarshipId;
+  const result = await reviewCollection.find({ scholarshipId }).toArray();
+  res.send(result);
+});
+
+
+
+
 
 
 
