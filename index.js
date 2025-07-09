@@ -57,6 +57,22 @@ async function run() {
     });
 
 
+  // ✅ Get User Info by Email
+app.get('/users/email/:email', async (req, res) => {
+  try {
+    const email = req.params.email;
+    const user = await usersCollection.findOne({ email });
+
+    if (!user) {
+      return res.status(404).send({ message: 'User not found' });
+    }
+
+    res.send(user);
+  } catch (error) {
+    console.error('Failed to get user:', error);
+    res.status(500).send({ message: 'Failed to get user', error: error.message });
+  }
+});
 
 
 
