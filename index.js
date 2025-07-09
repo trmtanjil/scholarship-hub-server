@@ -6,6 +6,10 @@ const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 //port
 const PORT = process.env.PORT || 5000;
 
+//stripe secret key
+const stripe = require("stripe")(process.env.PAYMENT_GETWAY_KEY);
+
+
 //middle were
 const app = express();
 app.use(cors());
@@ -31,6 +35,7 @@ async function run() {
     const database = client.db("scholarshipDB");
     const scholarshipCollection = database.collection("scholarships");
     const reviewCollection = database.collection("reviews")
+     const paymentsCollection = database.collection("payments");
 
     //scholarship data add api start
 
@@ -80,6 +85,96 @@ app.get('/reviews/:scholarshipId', async (req, res) => {
 });
 
 
+ //start mayment system emplyment
+
+    app.post("/create-payment-intent", async (req, res) => {
+      const amountInCents = req.body.amountInCents;
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: amountInCents, // Amount in cents
+        currency: "usd",
+        payment_method_types: ["card"],
+      });
+      res.send({ clientSecret: paymentIntent.client_secret });
+    });
+
+
+     app.post("/payments", async (req, res) => {
+      try {
+        // ✅ Destructure incoming payment data from request body
+        const {
+          parchelId: parchelId,
+          amount,
+          transactionId,
+          email,
+          paymentMethod,
+        } = req.body;
+
+        // 2️⃣ Update parcel's payment_status to 'paid'
+        const parcelResult = await scholarshipCollection.updateOne(
+          { _id: new ObjectId(parchelId) },
+
+          {
+            $set: {
+              payment_status: "paid",
+            },
+          }
+        );
+
+        // ✅ Create paymentDoc to store in payments collection
+        const paymentDoc = {
+          parcelId: parchelId,
+          amount: amount,
+          transactionId: transactionId,
+          email: email,
+          paymentMethod: paymentMethod,
+          payment_date: new Date().toISOString(),
+        };
+
+        // 1️⃣ Save payment to payments collection
+        const paymentResult = await paymentsCollection.insertOne(paymentDoc);
+
+        res.send({
+          success: true,
+          message: "Payment processed successfully",
+          paymentId: paymentResult.insertedId,
+          parcelUpdated: parcelResult.modifiedCount > 0,
+          paymentDoc: paymentDoc,
+        });
+      } catch (error) {
+        console.error("Payment Processing Error:", error);
+        res.status(500).send({
+          success: false,
+          message: "Failed to process payment",
+          error: error.message,
+        });
+      }
+    });
+
+      app.get("/payments", verifyFBToken, async (req, res) => {
+      try {
+        const email = req.query.email;
+
+        console.log("payment decoded", req.decoded);
+        if (req.decoded.email !== email) {
+          return res.status(403).send({ message: "forbidden access" });
+        }
+
+        let query = {};
+        if (email) {
+          query = { email }; // Filter by user email
+        }
+        console.log("payment in server", req.headers);
+
+        const payments = await paymentsCollection
+          .find(query)
+          .sort({ payment_date: -1 })
+          .toArray();
+        res.send(payments);
+      } catch (error) {
+        console.error(error);
+        res.status(500).send({ message: "Failed to fetch payments", error });
+      }
+    });
 
 
 
