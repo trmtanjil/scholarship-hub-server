@@ -242,6 +242,26 @@ app.get('/reviews/:scholarshipId', async (req, res) => {
 });
 
 
+app.get('/applied-scholarships', async (req, res) => {
+  const email = req.query.email;
+  if (!email) {
+    return res.status(400).json({ error: 'Email query parameter is required' });
+  }
+
+  try {
+    const applications = await appliedScholarshipCollection
+      .find({ userEmail: email })
+      .toArray();
+
+    res.json(applications);
+  } catch (error) {
+    console.error('Error fetching applied scholarships:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+
+
 
 
 
