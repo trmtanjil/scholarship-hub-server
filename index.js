@@ -40,6 +40,30 @@ async function run() {
     const usersCollection = database.collection('users')
 
 
+
+
+
+        //user api start
+
+    app.post("/users", async (req, res) => {
+      const email = req.body.email;
+      const userExists = await usersCollection.findOne({ email });
+      if (userExists) {
+        return res.send({ message: "User already exists", status: "exists" });
+      }
+      const user = req.body;
+      const result = await usersCollection.insertOne(user);
+      res.send(result);
+    });
+
+
+
+
+
+
+
+
+
     //scholarship data add api start
 
     // 🚀 POST: Add Scholarship
