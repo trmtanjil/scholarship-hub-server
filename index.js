@@ -281,6 +281,25 @@ app.get('/reviews', async (req, res) => {
   res.send(result);
 });
 
+// Update Review
+app.patch('/reviews/:id', async (req, res) => {
+  const id = req.params.id;
+  const updated = req.body;
+  const result = await reviewCollection.updateOne(
+    { _id: new ObjectId(id) },
+    { $set: updated }
+  );
+  res.send(result);
+});
+
+// Delete Review
+app.delete('/reviews/:id', async (req, res) => {
+  const id = req.params.id;
+  const result = await reviewCollection.deleteOne({ _id: new ObjectId(id) });
+  res.send(result);
+});
+
+
 
 
 
