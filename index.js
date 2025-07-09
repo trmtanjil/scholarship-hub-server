@@ -263,6 +263,17 @@ app.get('/applied-scholarships', async (req, res) => {
 
 
 
+//start revew system 
+app.post('/reviews', async (req, res) => {
+  try {
+    const review = req.body;
+    const result = await reviewCollection.insertOne(review);
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ message: 'Failed to submit review' });
+  }
+});
+
 
 
 
