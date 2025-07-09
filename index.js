@@ -50,6 +50,15 @@ async function run() {
         res.status(500).send({ message: "Failed to add scholarship" });
       }
     });
+    app.get("/scholarships", async (req, res) => {
+  try {
+    const scholarships = await scholarshipCollection.find().toArray();
+    res.send(scholarships);
+  } catch (error) {
+    console.error(error);
+    res.status(500).send({ message: "Failed to fetch scholarships" });
+  }
+});
 
     // GET: Top Scholarships (Low application fees & Recent post)
     app.get("/top-scholarships", async (req, res) => {
@@ -102,7 +111,7 @@ app.get('/reviews/:scholarshipId', async (req, res) => {
       try {
         // ✅ Destructure incoming payment data from request body
         const {
-          parchelId: parchelId,
+          scholarId: scholarId,
           amount,
           transactionId,
           email,
@@ -111,7 +120,7 @@ app.get('/reviews/:scholarshipId', async (req, res) => {
 
         // 2️⃣ Update parcel's payment_status to 'paid'
         const parcelResult = await scholarshipCollection.updateOne(
-          { _id: new ObjectId(parchelId) },
+          { _id: new ObjectId(scholarId) },
 
           {
             $set: {
@@ -122,7 +131,7 @@ app.get('/reviews/:scholarshipId', async (req, res) => {
 
         // ✅ Create paymentDoc to store in payments collection
         const paymentDoc = {
-          parcelId: parchelId,
+          scholarId: scholarId,
           amount: amount,
           transactionId: transactionId,
           email: email,
