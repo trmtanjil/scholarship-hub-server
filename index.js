@@ -36,6 +36,9 @@ async function run() {
     const scholarshipCollection = database.collection("scholarships");
     const reviewCollection = database.collection("reviews")
      const paymentsCollection = database.collection("payments");
+    const appliedScholarshipCollection = database.collection("appliedScholarships");
+    const usersCollection = database.collection('users')
+
 
     //scholarship data add api start
 
@@ -159,7 +162,7 @@ app.get('/reviews/:scholarshipId', async (req, res) => {
       }
     });
 
-      app.get("/payments", verifyFBToken, async (req, res) => {
+      app.get("/payments", async (req, res) => {
       try {
         const email = req.query.email;
 
@@ -186,8 +189,17 @@ app.get('/reviews/:scholarshipId', async (req, res) => {
     });
 
 
+    //appliedScholarshipCollection start
 
-
+    app.post('/applied-scholarships', async (req, res) => {
+  try {
+    const application = req.body;
+    const result = await appliedScholarshipCollection.insertOne(application);
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ message: 'Failed to submit application' });
+  }
+});
 
 
 
