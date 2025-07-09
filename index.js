@@ -274,6 +274,16 @@ app.post('/reviews', async (req, res) => {
   }
 });
 
+// Get My Reviews by Email
+app.get('/reviews', async (req, res) => {
+  const email = req.query.email;
+  const result = await reviewCollection.find({ userEmail: email }).toArray();
+  res.send(result);
+});
+
+
+
+
 
 
 
