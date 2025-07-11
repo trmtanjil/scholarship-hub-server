@@ -260,6 +260,24 @@ app.get('/applied-scholarships', async (req, res) => {
   }
 });
 
+app.get('/applied-scholarships/:id', async (req, res) => {
+  const id = req.params.id;
+  const result = await appliedScholarshipCollection.findOne({ _id: new ObjectId(id) });
+  res.send(result);
+});
+
+app.patch('/applied-scholarships/:id', async (req, res) => {
+  const id = req.params.id;
+  const { _id, ...updateData } = req.body;  // ❌ _id বাদ দিয়ে বাকি ডেটা নিচ্ছি
+
+  const filter = { _id: new ObjectId(id) };
+  const updateDoc = {
+    $set: updateData,
+  };
+
+  const result = await appliedScholarshipCollection.updateOne(filter, updateDoc);
+  res.send(result);
+});
 
 
 
