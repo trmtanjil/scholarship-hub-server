@@ -362,6 +362,19 @@ app.patch('/applied-scholarships/:id', async (req, res) => {
 });
 
 
+// PUT route for adding/updating feedback
+app.put('/applied-scholarships/feedback/:id', async (req, res) => {
+  const { id } = req.params;
+  const { feedback } = req.body;
+
+  const result = await appliedScholarshipCollection.updateOne(
+    { _id: new ObjectId(id) },
+    { $set: { feedback } }
+  );
+
+  res.send(result);
+});
+
 
 
 
