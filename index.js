@@ -188,6 +188,19 @@ app.get('/reviews/:scholarshipId', async (req, res) => {
   res.send(result);
 });
 
+app.get('/reviews', async (req, res) => {
+  try {
+    const result = await reviewCollection.find().toArray();
+    res.send(result);
+  } catch (error) {
+    console.error('Failed to fetch reviews', error);
+    res.status(500).send({ message: 'Internal server error' });
+  }
+});
+
+
+
+
 
  //start mayment system emplyment
 
