@@ -41,6 +41,17 @@ async function run() {
 
 
 
+    
+    //verify modarator
+    const verifyAdmin = async (req, res, next) => {
+      const email = req.decoded.email;
+      const query = { email };
+      const user = await usersCollection.findOne(query);
+      if (!user || user.role !== "moderator") {
+        return res.status(403).send({ message: "forbidden access" });
+      }
+      next();
+    };
 
 
         //user api start
@@ -73,7 +84,11 @@ app.get('/users/email/:email', async (req, res) => {
     res.status(500).send({ message: 'Failed to get user', error: error.message });
   }
 });
-
+app.get('/users/:email', async (req, res) => {
+  const email = req.params.email;
+  const user = await usersCollection.findOne({ email: email });
+  res.send({ role: user?.role });
+});
 
 
 
@@ -128,6 +143,43 @@ app.get('/scholarships/:id', async (req, res) => {
   const result = await scholarshipCollection.findOne({ _id: new ObjectId(id) });
   res.send(result);
 });
+
+// Update a scholarship by ID
+app.put('/scholarships/:id', async (req, res) => {
+  const { id } = req.params;
+  const updatedData = req.body;
+   delete updatedData._id;
+
+  const result = await scholarshipCollection.updateOne(
+    { _id: new ObjectId(id) },
+    { $set: updatedData }
+  );
+
+  res.send(result);
+});
+
+// DELETE: Delete a scholarship by ID
+app.delete('/scholarships/:id', async (req, res) => {
+  const id = req.params.id;
+  const query = { _id: new ObjectId(id) };
+
+  try {
+    const result = await scholarshipCollection.deleteOne(query);
+    res.send(result);
+  } catch (error) {
+    console.error("Delete Error:", error);
+    res.status(500).send({ message: "Failed to delete scholarship." });
+  }
+});
+
+
+
+
+
+
+
+
+
 
 // Get Reviews by Scholarship ID
 app.get('/reviews/:scholarshipId', async (req, res) => {
