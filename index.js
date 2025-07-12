@@ -198,6 +198,23 @@ app.get('/reviews', async (req, res) => {
   }
 });
 
+// DELETE review by ID
+app.delete('/reviews/:id', async (req, res) => {
+  try {
+    const id = req.params.id;
+
+    const result = await reviewCollection.deleteOne({ _id: new ObjectId(id) });
+
+    if (result.deletedCount === 1) {
+      res.json({ message: 'Review deleted successfully' });
+    } else {
+      res.status(404).json({ error: 'Review not found' });
+    }
+  } catch (error) {
+    console.error('Failed to delete review:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
 
 
 
