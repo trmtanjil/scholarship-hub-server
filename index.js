@@ -68,6 +68,13 @@ async function run() {
     });
 
 
+
+    // Get all users
+app.get("/users", async (req, res) => {
+  const users = await usersCollection.find().toArray();
+  res.send(users);
+});
+
   // ✅ Get User Info by Email
 app.get('/users/email/:email', async (req, res) => {
   try {
@@ -90,6 +97,24 @@ app.get('/users/:email', async (req, res) => {
   res.send({ role: user?.role });
 });
 
+
+// Update user role
+app.patch('/users/role/:id', async (req, res) => {
+  const id = req.params.id;
+  const { role } = req.body;
+  const result = await usersCollection.updateOne(
+    { _id: new ObjectId(id) },
+    { $set: { role } }
+  );
+  res.send(result);
+});
+
+// Delete user
+app.delete("/users/:id", async (req, res) => {
+  const id = req.params.id;
+  const result = await usersCollection.deleteOne({ _id: new ObjectId(id) });
+  res.send(result);
+});
 
 
 
@@ -370,6 +395,19 @@ app.put('/applied-scholarships/feedback/:id', async (req, res) => {
   const result = await appliedScholarshipCollection.updateOne(
     { _id: new ObjectId(id) },
     { $set: { feedback } }
+  );
+
+  res.send(result);
+});
+
+
+// Cancel application by moderator
+app.put('/applied-scholarships/cancel/:id', async (req, res) => {
+  const { id } = req.params;
+
+  const result = await appliedScholarshipCollection.updateOne(
+    { _id: new ObjectId(id) },
+    { $set: { status: 'rejected' } }
   );
 
   res.send(result);
