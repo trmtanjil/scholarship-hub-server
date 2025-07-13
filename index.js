@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
+const admin = require("firebase-admin");
 
 //port
 const PORT = process.env.PORT || 5000;
@@ -14,6 +15,23 @@ const stripe = require("stripe")(process.env.PAYMENT_GETWAY_KEY);
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+//fire base require 
+
+const serviceAccount = require("./scholarFBapiKey.json");
+
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount)
+});
+
+
+
+
+
+
+
+
+
 
 //mongodb start
 
@@ -41,6 +59,33 @@ async function run() {
 
 
 
+    //verfy tocken 
+
+        const verifyFBToken = async (req, res, next) => {
+      const authHeader = req.headers.authorization;
+
+      if (!authHeader) {
+        return res.status(401).send({ message: "Unauthorized access" });
+      }
+
+      const token = authHeader.split(" ")[1];
+      if (!token) {
+        return res.status(401).send({ message: "Unauthorized access" });
+      }
+
+      try {
+        const decoded = await admin.auth().verifyIdToken(token); // ✅ Correct function name
+        req.decoded = decoded; // If you need email later: req.decoded.email
+        next();
+      } catch (error) {
+        console.error("Token verification failed:", error);
+        return res.status(403).send({ message: "Forbidden access" });
+      }
+    };
+
+
+
+
     
     //verify modarator
     const verifyAdmin = async (req, res, next) => {
@@ -57,6 +102,7 @@ async function run() {
         //user api start
 
     app.post("/users", async (req, res) => {
+    
       const email = req.body.email;
       const userExists = await usersCollection.findOne({ email });
       if (userExists) {
@@ -133,6 +179,8 @@ app.delete("/users/:id", async (req, res) => {
         res.status(500).send({ message: "Failed to add scholarship" });
       }
     });
+
+
     app.get("/scholarships", async (req, res) => {
   try {
     const scholarships = await scholarshipCollection.find().toArray();
@@ -142,6 +190,8 @@ app.delete("/users/:id", async (req, res) => {
     res.status(500).send({ message: "Failed to fetch scholarships" });
   }
 });
+
+
 
     // GET: Top Scholarships (Low application fees & Recent post)
     app.get("/top-scholarships", async (req, res) => {
@@ -158,6 +208,43 @@ app.delete("/users/:id", async (req, res) => {
         res.status(500).send({ message: "Failed to fetch top scholarships" });
       }
     });
+
+
+
+
+
+app.get('/scholarshipss', async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 6;
+    const search = req.query.search || '';
+    const skip = (page - 1) * limit;
+
+    const query = {
+      $or: [
+        { scholarshipName: { $regex: search, $options: 'i' } },
+        { universityName: { $regex: search, $options: 'i' } },
+        { scholarshipCategory: { $regex: search, $options: 'i' } },
+      ],
+    };
+
+    const total = await scholarshipCollection.countDocuments(query);
+    const result = await scholarshipCollection.find(query)
+      .skip(skip)
+      .limit(limit)
+      .toArray();
+
+    res.send({ result, total });
+  } catch (error) {
+    console.error("Error fetching scholarships:", error);
+    res.status(500).send({ message: "Failed to fetch scholarships" });
+  }
+});
+
+
+
+
+
 
 
 
@@ -213,7 +300,7 @@ app.get('/reviews/:scholarshipId', async (req, res) => {
   res.send(result);
 });
 
-app.get('/reviews', async (req, res) => {
+app.get('/reviews', verifyFBToken, async (req, res) => {
   try {
     const result = await reviewCollection.find().toArray();
     res.send(result);
@@ -257,57 +344,45 @@ app.delete('/reviews/:id', async (req, res) => {
     });
 
 
-     app.post("/payments", async (req, res) => {
-      try {
-        // ✅ Destructure incoming payment data from request body
-        const {
-          scholarId: scholarId,
-          amount,
-          transactionId,
-          email,
-          paymentMethod,
-        } = req.body;
+  app.post("/payments", async (req, res) => {
+    
+  try {
+    const {
+      scholarId,
+      amount,
+      transactionId,
+      email,
+      paymentMethod,
+    } = req.body;
 
-        // 2️⃣ Update parcel's payment_status to 'paid'
-        const parcelResult = await scholarshipCollection.updateOne(
-          { _id: new ObjectId(scholarId) },
+    const paymentDoc = {
+      scholarId: scholarId,
+      amount: amount,
+      transactionId: transactionId,
+      email: email,
+      paymentMethod: paymentMethod,
+      payment_status: "paid", // 🔔 Add here if needed
+      payment_date: new Date().toISOString(),
+    };
 
-          {
-            $set: {
-              payment_status: "paid",
-            },
-          }
-        );
+    const paymentResult = await paymentsCollection.insertOne(paymentDoc);
 
-        // ✅ Create paymentDoc to store in payments collection
-        const paymentDoc = {
-          scholarId: scholarId,
-          amount: amount,
-          transactionId: transactionId,
-          email: email,
-          paymentMethod: paymentMethod,
-          payment_date: new Date().toISOString(),
-        };
-
-        // 1️⃣ Save payment to payments collection
-        const paymentResult = await paymentsCollection.insertOne(paymentDoc);
-
-        res.send({
-          success: true,
-          message: "Payment processed successfully",
-          paymentId: paymentResult.insertedId,
-          parcelUpdated: parcelResult.modifiedCount > 0,
-          paymentDoc: paymentDoc,
-        });
-      } catch (error) {
-        console.error("Payment Processing Error:", error);
-        res.status(500).send({
-          success: false,
-          message: "Failed to process payment",
-          error: error.message,
-        });
-      }
+    res.send({
+      success: true,
+      message: "Payment recorded successfully",
+      paymentId: paymentResult.insertedId,
+      paymentDoc,
     });
+  } catch (error) {
+    console.error("Payment Processing Error:", error);
+    res.status(500).send({
+      success: false,
+      message: "Failed to record payment",
+      error: error.message,
+    });
+  }
+});
+
 
       app.get("/payments", async (req, res) => {
       try {
@@ -335,6 +410,17 @@ app.delete('/reviews/:id', async (req, res) => {
       }
     });
 
+    app.get("/payments/check", async (req, res) => {
+  const { email, scholarId } = req.query;
+
+  const payment = await paymentsCollection.findOne({ email, scholarId });
+
+  res.send({ alreadyPaid: !!payment });
+});
+
+
+
+
 
     //appliedScholarshipCollection start
 
@@ -350,6 +436,7 @@ app.delete('/reviews/:id', async (req, res) => {
 
 
 app.get('/applied-scholarships', async (req, res) => {
+    console.log('bewal token ', req.headers)
   const email = req.query.email;
   if (!email) {
     return res.status(400).json({ error: 'Email query parameter is required' });
@@ -368,10 +455,22 @@ app.get('/applied-scholarships', async (req, res) => {
 });
 
 app.get('/applied-scholarships/:id', async (req, res) => {
+    console.log('bewal token ', req.headers)
   const id = req.params.id;
   const result = await appliedScholarshipCollection.findOne({ _id: new ObjectId(id) });
   res.send(result);
 });
+
+
+// ✅ Check if user already applied for this scholarship
+app.get('/applied-scholarships/check', async (req, res) => {
+  const { email, scholarshipId } = req.query;
+  const result = await appliedCollection.findOne({ email, scholarshipId });
+  res.send({ alreadyApplied: !!result });
+});
+
+
+
 
 app.patch('/applied-scholarships/:id', async (req, res) => {
   const id = req.params.id;
@@ -389,6 +488,7 @@ app.patch('/applied-scholarships/:id', async (req, res) => {
 
 // PUT route for adding/updating feedback
 app.put('/applied-scholarships/feedback/:id', async (req, res) => {
+  console.log('appliedsa token', req.headers)
   const { id } = req.params;
   const { feedback } = req.body;
 
