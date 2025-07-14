@@ -570,6 +570,27 @@ app.get('/reviews', async (req, res) => {
   res.send(result);
 });
 
+
+
+// GET average rating for a scholarship
+app.get('/reviews/average-rating/:scholarshipId', async (req, res) => {
+  const { scholarshipId } = req.params;
+
+  const reviews = await reviewCollection.find({ scholarshipId }).toArray();
+
+  if (!reviews.length) {
+    return res.send({ averageRating: 0 });
+  }
+
+  const total = reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0);
+  const avg = total / reviews.length;
+
+  res.send({ averageRating: avg.toFixed(1) });
+});
+
+
+
+
 // Update Review
 app.patch('/reviews/:id', async (req, res) => {
   const id = req.params.id;
@@ -580,6 +601,12 @@ app.patch('/reviews/:id', async (req, res) => {
   );
   res.send(result);
 });
+
+
+
+
+
+
 
 // Delete Review
 app.delete('/reviews/:id', async (req, res) => {
