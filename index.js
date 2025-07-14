@@ -87,12 +87,13 @@ async function run() {
 
 
     
-    //verify modarator
+    
+    //verify admin
     const verifyAdmin = async (req, res, next) => {
       const email = req.decoded.email;
       const query = { email };
       const user = await usersCollection.findOne(query);
-      if (!user || user.role !== "moderator") {
+      if (!user || user.role !== "admin") {
         return res.status(403).send({ message: "forbidden access" });
       }
       next();
@@ -116,7 +117,7 @@ async function run() {
 
 
     // Get all users
-app.get("/users", async (req, res) => {
+app.get("/users",verifyFBToken, async (req, res) => {
   const users = await usersCollection.find().toArray();
   res.send(users);
 });
@@ -301,7 +302,7 @@ app.delete('/scholarships/:id', async (req, res) => {
 
 
 // Get Reviews by Scholarship ID
-app.get('/reviews/:scholarshipId', async (req, res) => {
+app.get('/reviews/:scholarshipId',verifyFBToken, async (req, res) => {
   const scholarshipId = req.params.scholarshipId;
   const result = await reviewCollection.find({ scholarshipId }).toArray();
   res.send(result);
@@ -318,7 +319,7 @@ app.get('/reviews', verifyFBToken, async (req, res) => {
 });
 
 // DELETE review by ID
-app.delete('/reviews/:id', async (req, res) => {
+app.delete('/reviews/:id',verifyFBToken, async (req, res) => {
   try {
     const id = req.params.id;
 
@@ -442,30 +443,27 @@ app.delete('/reviews/:id', async (req, res) => {
 });
 
 
-app.get('/applied-scholarships', async (req, res) => {
-    console.log('bewal token ', req.headers)
-  const email = req.query.email;
-  if (!email) {
-    return res.status(400).json({ error: 'Email query parameter is required' });
-  }
-
-  try {
-    const applications = await appliedScholarshipCollection
-      .find({ userEmail: email })
-      .toArray();
-
-    res.json(applications);
-  } catch (error) {
-    console.error('Error fetching applied scholarships:', error);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
+ 
 
 app.get('/applied-scholarships/:id', async (req, res) => {
     console.log('bewal token ', req.headers)
   const id = req.params.id;
   const result = await appliedScholarshipCollection.findOne({ _id: new ObjectId(id) });
   res.send(result);
+});
+
+// ✅ Correct single GET route
+app.get('/applied-scholarships', async (req, res) => {
+  const email = req.query.email;
+
+  const query = email ? { userEmail: email } : {}; // moderator এর জন্য email নাই
+  try {
+    const applications = await appliedScholarshipCollection.find(query).toArray();
+    res.send(applications);
+  } catch (error) {
+    console.error('Error fetching applications', error);
+    res.status(500).send({ message: 'Server error' });
+  }
 });
 
 
@@ -495,7 +493,7 @@ app.patch('/applied-scholarships/:id', async (req, res) => {
 
 // PUT route for adding/updating feedback
 app.put('/applied-scholarships/feedback/:id', async (req, res) => {
-  console.log('appliedsa token', req.headers)
+ 
   const { id } = req.params;
   const { feedback } = req.body;
 
@@ -519,10 +517,23 @@ app.put('/applied-scholarships/cancel/:id', async (req, res) => {
 
   res.send(result);
 });
+// DELETE /applied-scholarships/:id
+app.delete('/applied-scholarships/:id', async (req, res) => {
+  const id = req.params.id;
+
+  try {
+    const result = await appliedScholarshipCollection.deleteOne({ _id: new ObjectId(id) });
+    res.send(result);
+  } catch (error) {
+    console.error('Error deleting application:', error);
+    res.status(500).send({ message: 'Failed to delete application' });
+  }
+});
 
 
 
-// server side
+
+// server side rechart 
 app.get('/admin/application-stats', async (req, res) => {
   const stats = await appliedScholarshipCollection.aggregate([
     {
