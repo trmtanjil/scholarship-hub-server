@@ -427,6 +427,43 @@ app.delete('/reviews/:id',verifyFBToken, async (req, res) => {
 });
 
 
+// Server-side route: /admin/payment-stats
+app.get('/admin/payment-stats', async (req, res) => {
+  try {
+    const stats = await paymentsCollection.aggregate([
+      {
+        $group: {
+          _id: '$paymentMethod',
+          totalAmount: { $sum: { $toDouble: "$amount" } },
+          count: { $sum: 1 }
+        }
+      },
+      {
+        $sort: { totalAmount: -1 }
+      }
+    ]).toArray();
+
+    const totalPayments = await paymentsCollection.countDocuments();
+    const totalRevenue = await paymentsCollection.aggregate([
+      {
+        $group: {
+          _id: null,
+          total: { $sum: { $toDouble: "$amount" } }
+        }
+      }
+    ]).toArray();
+
+    res.send({
+      totalRevenue: totalRevenue[0]?.total || 0,
+      totalPayments,
+      stats,
+    });
+  } catch (err) {
+    res.status(500).send({ error: 'Failed to get payment stats' });
+  }
+});
+
+
 
 
 
