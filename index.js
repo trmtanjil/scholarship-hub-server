@@ -18,7 +18,10 @@ app.use(express.json());
 
 //fire base require 
 
-const serviceAccount = require("./scholarFBapiKey.json");
+const decodedKey = Buffer.from(process.env.FB_SERVICE_KEY, 'base64').toString('utf-8')
+
+
+const serviceAccount =  JSON.parse(decodedKey);
 
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount)
@@ -49,7 +52,8 @@ const client = new MongoClient(uri, {
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
-    await client.connect();
+    // await client.connect();
+
     const database = client.db("scholarshipDB");
     const scholarshipCollection = database.collection("scholarships");
     const reviewCollection = database.collection("reviews")
@@ -639,11 +643,7 @@ app.patch('/reviews/:id', async (req, res) => {
   res.send(result);
 });
 
-
-
-
-
-
+ 
 
 // Delete Review
 app.delete('/reviews/:id', async (req, res) => {
@@ -653,13 +653,7 @@ app.delete('/reviews/:id', async (req, res) => {
 });
 
 
-
-
-
-
-
-
-
+ 
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
