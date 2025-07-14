@@ -144,6 +144,13 @@ app.get('/users/:email', async (req, res) => {
 });
 
 
+// Example backend route (Express)
+app.get("/users/role/:email", async (req, res) => {
+  const email = req.params.email;
+  const user = await usersCollection.findOne({ email });
+  res.send({ role: user?.role });
+});
+
 // Update user role
 app.patch('/users/role/:id', async (req, res) => {
   const id = req.params.id;
@@ -515,6 +522,19 @@ app.put('/applied-scholarships/cancel/:id', async (req, res) => {
 
 
 
+// server side
+app.get('/admin/application-stats', async (req, res) => {
+  const stats = await appliedScholarshipCollection.aggregate([
+    {
+      $group: {
+        _id: "$status",
+        count: { $sum: 1 }
+      }
+    }
+  ]).toArray();
+
+  res.send(stats);
+});
 
 
 
